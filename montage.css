@@ -564,3 +564,18 @@ body.dark-mode #consentOverlay div[style*="background:#f1f5f9"] {
   background: #0f172a !important;
   color: #cbd5e1 !important;
 }
+
+/* ============ ROUND 2: reorder / preview / export ============ */
+.image-move-wrap{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);display:flex;gap:3px;z-index:5}
+.image-move{width:24px;height:24px;background:rgba(15,23,42,.88);color:#fff;border:1.5px solid #fff;border-radius:50%;cursor:pointer;font-size:10px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
+.image-move:disabled{opacity:.35;cursor:not-allowed}
+.image-move:active:not(:disabled){transform:scale(.9)}
+.preview-controls{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap}
+.preview-ctl-btn{padding:8px 10px;border:1.5px solid var(--border);background:#fff;border-radius:10px;font-family:'Cairo',sans-serif;font-weight:800;font-size:12px;cursor:pointer;color:var(--text)}
+.preview-controls input[type=range]{flex:1;min-width:110px;accent-color:#0f172a}
+.preview-time{font-size:11px;font-weight:800;color:var(--text-light);white-space:nowrap}
+.btn-image-export{background:linear-gradient(180deg,#334155 0%,#1e293b 100%)}
+.cancel-export-btn{display:block;margin:10px auto 0;padding:10px 22px;border:none;border-radius:10px;background:var(--danger);color:#fff;font-family:'Cairo',sans-serif;font-weight:800;font-size:13px;cursor:pointer}
+.share-file{background:#0f172a;color:#fff}
+body.dark-mode .preview-ctl-btn{background:#1e293b;color:#f1f5f9;border-color:#334155}
+body.dark-mode .preview-controls input[type=range]{accent-color:#f1f5f9}
