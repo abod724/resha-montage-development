@@ -8,9 +8,11 @@
   if (typeof window === 'undefined') return;
 
   /* ═══ انتظر تحميل المونتاج ═══ */
+  var montageAttempts = 0;
   function waitForMontage() {
     if (typeof images === 'undefined' || typeof pushHistory === 'undefined') {
-      setTimeout(waitForMontage, 500);
+      if (++montageAttempts > 40) { console.warn('trim-crop: لم يجهز المونتاج'); return; }
+      setTimeout(waitForMontage, 250);
       return;
     }
     initTrimCrop();
@@ -21,6 +23,7 @@
     window._trimCropInitialized = true;
     injectStyles();
     setupDrag();
+    addTrimButtons();
     console.log('✅ القص الاحترافي جاهز');
   }
 
@@ -286,7 +289,7 @@
   window._trimCropOpen = function(index) {
     var item = images[index];
     if (!item || item.type !== 'video') {
-      alert('القص يعمل على الفيديو فقط');
+      if (typeof showToast === 'function') showToast('القص يعمل على الفيديو فقط');
       return;
     }
 
@@ -294,7 +297,12 @@
     trimState.item = item;
     trimState.index = index;
     trimState.videoEl = item.media || item.img;
-    trimState.duration = trimState.videoEl.duration || 0;
+    // فيديو كاميرا WebM قد يعطي duration=Infinity؛ المدة المقاسة
+    // originalDuration هي المرجع عندها.
+    var rawDuration = trimState.videoEl ? trimState.videoEl.duration : 0;
+    trimState.duration = (isFinite(rawDuration) && rawDuration > 0)
+      ? rawDuration
+      : (item.originalDuration || item.duration || 0);
     trimState.startTime = 0;
     trimState.endTime = trimState.duration;
 
@@ -322,7 +330,9 @@
   /* ═══ بناء الصور المصغرة ═══ */
   // الالتقاط بالتتابع: كل إطار ينتظر seeked قبل الانتقال للتالي،
   // لأن إطلاقها دفعة واحدة يستبدل onseeked ويلغي ما قبله.
+  var thumbnailGeneration = 0;
   function buildThumbnails(src, duration) {
+    var generation = ++thumbnailGeneration;
     var container = document.getElementById('trimThumbnails');
     container.innerHTML = '';
 
@@ -351,6 +361,10 @@
       var ctx = canvas.getContext('2d');
 
       for (var i = 0; i < THUMB_COUNT; i++) {
+        if (generation !== thumbnailGeneration) {
+          video.removeAttribute('src'); video.load();
+          return;
+        }
         var t = Math.min((duration / THUMB_COUNT) * i, Math.max(0, duration - 0.1));
         var captured = await new Promise(function(resolve) {
           var done = false;
@@ -367,6 +381,10 @@
           video.onerror = function() { finish(false); };
           try { video.currentTime = t; } catch (e) { finish(false); }
         });
+        if (generation !== thumbnailGeneration) {
+          video.removeAttribute('src'); video.load();
+          return;
+        }
         if (captured) {
           try {
             ctx.drawImage(video, 0, 0, thumbWidth, thumbHeight);
@@ -447,7 +465,7 @@
     var selection = document.getElementById('trimSelection');
     var timeline = document.getElementById('trimTimeline');
     if (!handleLeft || !handleRight || !selection || !timeline) {
-      setTimeout(setupDrag, 500);
+      if ((setupDrag._attempts = (setupDrag._attempts || 0) + 1) <= 40) setTimeout(setupDrag, 250);
       return;
     }
     dragSetupDone = true;
@@ -573,10 +591,14 @@
 
       // السحب في المونتاج يحترم الوقت
       var playbackRate = item.playbackRate !== undefined ? item.playbackRate : (item.speed || 1);
-      item.duration = (trimState.endTime - trimState.startTime) / playbackRate;
+      if (item.customDuration) {
+        if (typeof showToast === 'function') showToast('المدة المخصصة (' + item.customDuration + ' ث) باقية رغم القص');
+      } else {
+        item.duration = (trimState.endTime - trimState.startTime) / playbackRate;
+      }
 
       if (typeof pushHistory === 'function') pushHistory();
-      if (typeof showToast === 'function') showToast('✅ تم حفظ القص (' + item.duration.toFixed(1) + ' ثانية)');
+      if (!item.customDuration && typeof showToast === 'function') showToast('✅ تم حفظ القص (' + item.duration.toFixed(1) + ' ثانية)');
 
       if (typeof renderImagesGrid === 'function') renderImagesGrid();
       if (typeof updateInfo === 'function') updateInfo();
@@ -584,7 +606,7 @@
       window._trimCropClose();
     } catch(err) {
       console.error(err);
-      alert('فشل الحفظ');
+      if (typeof showToast === 'function') showToast('فشل حفظ القص');
     } finally {
       btn.disabled = false;
       btn.textContent = '✅ تطبيق';
@@ -593,6 +615,7 @@
 
   /* ═══ إغلاق ═══ */
   window._trimCropClose = function() {
+    thumbnailGeneration++;
     var video = document.getElementById('trimVideoPreview');
     if (video) {
       video.pause();
@@ -621,14 +644,17 @@
       if (card.querySelector('.trim-quick-btn')) return;
 
       var btn = document.createElement('button');
+      btn.type = 'button';
       btn.className = 'trim-quick-btn';
       btn.innerHTML = '✂️';
+      btn.title = 'قص الفيديو';
+      btn.setAttribute('aria-label', 'قص الفيديو');
       btn.style.cssText = `
         position: absolute;
         bottom: 4px;
         left: 4px;
-        width: 28px;
-        height: 28px;
+        width: 36px;
+        height: 36px;
         background: #10b981;
         color: #fff;
         border: 2px solid #fff;
@@ -653,28 +679,8 @@
     });
   }
 
-  /* ═══ راقب التغييرات ═══ */
-  var observer = new MutationObserver(function() {
-    setTimeout(addTrimButtons, 100);
-  });
-
-  setTimeout(function() {
-    var grid = document.getElementById('imagesGrid');
-    if (grid) {
-      observer.observe(grid, { childList: true, subtree: true });
-    }
-    addTrimButtons();
-  }, 1000);
-
-  // أضف الأزرار كل مرة نضيف صورة
-  var origRenderImagesGrid = window.renderImagesGrid;
-  if (typeof window.renderImagesGrid === 'function') {
-    var _orig = window.renderImagesGrid;
-    window.renderImagesGrid = function() {
-      _orig.apply(this, arguments);
-      setTimeout(addTrimButtons, 50);
-    };
-  }
+  document.addEventListener('resha:gridRendered', addTrimButtons);
+  document.addEventListener('resha:historyChanged', addTrimButtons);
 
   /* ═══ دعم الإغلاق بـ Escape ═══ */
   document.addEventListener('keydown', function(e) {
@@ -683,10 +689,6 @@
     }
   });
 
-  /* ═══ بدء التشغيل ═══ */
-  setTimeout(function() {
-    waitForMontage();
-    setupDrag();
-  }, 500);
+  waitForMontage();
 
 })();
