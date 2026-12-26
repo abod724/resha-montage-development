@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>المونتاج الاحترافي | ريشة</title>
 
 <script data-goatcounter="https://resha.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -163,7 +163,19 @@ body.dark-mode #themeBtn .theme-sun{display:block!important;color:#fbbf24}
         <span>تصدير</span>
       </button>
     </div>
+    <div class="preview-controls" id="previewControls">
+      <button class="preview-ctl-btn" onclick="previewGoScene(-1)" title="المشهد السابق" aria-label="المشهد السابق">⏮</button>
+      <button class="preview-ctl-btn" id="previewPauseBtn" onclick="togglePreviewPause()">⏸ إيقاف مؤقت</button>
+      <button class="preview-ctl-btn" onclick="previewGoScene(1)" title="المشهد التالي" aria-label="المشهد التالي">⏭</button>
+      <input type="range" id="previewProgress" min="0" max="1000" value="0" step="1" aria-label="تقدّم المعاينة" oninput="previewSeek(this.value/1000)">
+      <span class="preview-time" id="previewTime">0.0 / 0.0 ث</span>
+    </div>
+    <div class="actions">
+      <button class="btn btn-image-export" id="exportPngBtn" onclick="exportImage('png')" disabled>🖼️ تصدير PNG</button>
+      <button class="btn btn-image-export" id="exportJpgBtn" onclick="exportImage('jpg')" disabled>🖼️ تصدير JPG</button>
+    </div>
     <div class="share-row section-hidden" id="shareRow">
+      <button class="share-btn share-file" onclick="shareExportedFile()">📤 مشاركة الملف</button>
       <button class="share-btn share-wa" onclick="shareWhatsApp()">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
         واتساب
@@ -181,7 +193,7 @@ body.dark-mode #themeBtn .theme-sun{display:block!important;color:#fbbf24}
         نسخ
       </button>
     </div>
-    <div class="progress" id="progressContainer"><div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div><div class="progress-text" id="progressText">جاري التحضير</div></div>
+    <div class="progress" id="progressContainer"><div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div><div class="progress-text" id="progressText">جاري التحضير</div><button class="cancel-export-btn section-hidden" id="cancelExportBtn" onclick="cancelExport()">إلغاء التصدير</button></div>
   </div>
 
   <div class="tabs-bar">
@@ -276,13 +288,15 @@ body.dark-mode #themeBtn .theme-sun{display:block!important;color:#fbbf24}
           <button class="opt-btn" data-speed="1.5">سريع</button>
         </div></div>
         <div class="option-group"><label class="option-label">المدة</label><div class="option-buttons" id="imageDurationOptions">
+          <button class="opt-btn small" data-duration="0.5">0.5 ث</button>
+          <button class="opt-btn small" data-duration="1">1 ث</button>
           <button class="opt-btn small" data-duration="2">2 ث</button>
           <button class="opt-btn small active" data-duration="3">3 ث</button>
           <button class="opt-btn small" data-duration="5">5 ث</button>
           <button class="opt-btn small" data-duration="10">10 ث</button>
         </div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:8px;padding:10px;background:#f8fafc;border-radius:10px;border:1px solid var(--border);">
-          <input type="number" id="customDuration" min="1" max="60" value="3" style="width:70px;padding:8px;border:1.5px solid #e2e8f0;border-radius:8px;font-weight:700;text-align:center;">
+          <input type="number" id="customDuration" min="0.5" max="60" step="0.5" value="3" style="width:70px;padding:8px;border:1.5px solid #e2e8f0;border-radius:8px;font-weight:700;text-align:center;">
           <span style="font-size:12px;font-weight:700;">ثانية</span>
           <button onclick="applyCustomDuration()" style="padding:8px 14px;background:#0f172a;color:#fff;border:none;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer;">تطبيق</button>
         </div></div>
