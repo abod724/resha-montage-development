@@ -299,7 +299,8 @@
       return;
     }
 
-    // احفظ السرعة
+    // سرعة تشغيل الفيديو فقط — لا تمس سرعة الحركة
+    item.playbackRate = speedValue;
     item.speed = speedValue;
 
     // طبّق على الفيديو
@@ -341,7 +342,7 @@
       var item = images[selectedImageIndex];
       if (item.type === 'video') {
         isVideo = true;
-        currentSpeed = item.speed !== undefined ? item.speed : 1;
+        currentSpeed = item.playbackRate !== undefined ? item.playbackRate : (item.speed !== undefined ? item.speed : 1);
       }
     }
 
