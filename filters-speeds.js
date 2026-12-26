@@ -277,22 +277,22 @@
     var filter = FILTERS.find(function(f) { return f.id === filterId; });
     if (!filter) return;
 
-    // احفظ الفلتر في العنصر
+    // احفظ الفلتر في العنصر (منزلقات الألوان تبقى كما هي وتُدمج معه)
     item.filter = filterId;
 
-    // طبّق الفلتر على العنصر
+    // طبّق الفلتر الجاهز + منزلقات الألوان معًا
+    var combined = (typeof getItemFilterCss === 'function') ? getItemFilterCss(item) : (filter.css === 'none' ? '' : filter.css);
     if (item.type === 'video') {
-      // للفيديو: نستخدم CSS filter
-      item.media.style.filter = filter.css === 'none' ? '' : filter.css;
+      item.media.style.filter = combined;
     } else {
-      // للصورة: نطبّق على img مباشرة
-      item.img.style.filter = filter.css === 'none' ? '' : filter.css;
+      item.img.style.filter = combined;
     }
 
     // حدّث الواجهة
     updateFilterUI();
     if (typeof pushHistory === 'function') pushHistory();
     if (typeof renderImagesGrid === 'function') renderImagesGrid();
+    if (typeof redrawStaticPreview === 'function') redrawStaticPreview();
     if (typeof activateCanvasForDrag === 'function') activateCanvasForDrag();
     if (typeof showToast === 'function') showToast('تم تطبيق: ' + filter.emoji + ' ' + filter.name);
   }
@@ -329,6 +329,7 @@
     if (typeof pushHistory === 'function') pushHistory();
     if (typeof renderImagesGrid === 'function') renderImagesGrid();
     if (typeof updateInfo === 'function') updateInfo();
+    if (typeof renderTimeline === 'function') renderTimeline();
     if (!item.customDuration && typeof showToast === 'function') showToast('السرعة: ' + speedValue + 'x');
   }
 
@@ -375,6 +376,9 @@
   var patchAttempts = 0;
   var filterSupportWarned = false;
   function patchDrawFunction() {
+    // montage.js يطبق الفلتر الجاهز + منزلقات الألوان داخل
+    // drawImageInCell نفسه؛ التغليف هنا كان سيطبق الجاهز مرتين.
+    if (window._reshaDrawHandlesFilter) return;
     if (typeof drawImageInCell === 'undefined') {
       if (++patchAttempts > 40) return;
       setTimeout(patchDrawFunction, 250);

@@ -169,6 +169,23 @@ body.dark-mode #themeBtn .theme-sun{display:block!important;color:#fbbf24}
       <button class="preview-ctl-btn" onclick="previewGoScene(1)" title="المشهد التالي" aria-label="المشهد التالي">⏭</button>
       <input type="range" id="previewProgress" min="0" max="1000" value="0" step="1" aria-label="تقدّم المعاينة" oninput="previewSeek(this.value/1000)">
       <span class="preview-time" id="previewTime">0.0 / 0.0 ث</span>
+      <button type="button" class="preview-ctl-btn preview-pin-btn" id="previewPinBtn" onclick="togglePreviewPin()" aria-pressed="true">📌 مثبتة</button>
+    </div>
+    <div class="scene-timeline-wrap" id="sceneTimelineWrap">
+      <div class="scene-timeline-head">
+        <span>🎞️ الخط الزمني للمشاهد</span>
+        <span class="scene-timeline-total" id="timelineTotal">المدة الكلية 0.0 ث</span>
+      </div>
+      <div class="scene-timeline-scroll">
+        <div class="scene-timeline-track" id="sceneTimeline" role="group" aria-label="مشاهد الفيديو"></div>
+      </div>
+      <div class="scene-actions" role="group" aria-label="إجراءات المشهد المحدد">
+        <button type="button" class="scene-action-btn" id="duplicateSceneBtn" onclick="duplicateSelectedScene()" disabled>⧉ نسخ المشهد</button>
+        <button type="button" class="scene-action-btn" id="splitSceneBtn" onclick="splitSelectedVideo()" disabled>✂️ تقسيم الفيديو</button>
+        <button type="button" class="scene-action-btn" id="mergeSceneBtn" onclick="mergeSelectedVideo()" disabled>🔗 دمج مع التالي</button>
+        <button type="button" class="scene-action-btn danger" id="deleteSceneBtn" onclick="deleteSelectedScene()" disabled>🗑️ حذف المشهد</button>
+      </div>
+      <div class="scene-timeline-hint">اضغط مشهدًا للانتقال إليه. مسافة: تشغيل/إيقاف مؤقت، Delete: حذف المشهد المحدد.</div>
     </div>
     <div class="actions">
       <button class="btn btn-image-export" id="exportPngBtn" onclick="exportImage('png')" disabled>🖼️ تصدير PNG</button>
@@ -326,6 +343,26 @@ body.dark-mode #themeBtn .theme-sun{display:block!important;color:#fbbf24}
             إعادة
           </button>
         </div></div>
+        <div class="option-group">
+          <label class="option-label">🎚️ ألوان العنصر</label>
+          <div class="adjust-row">
+            <label for="colorBrightness">السطوع</label>
+            <input type="range" id="colorBrightness" min="50" max="150" step="1" value="100">
+            <span class="adjust-value" id="colorBrightnessValue">100%</span>
+          </div>
+          <div class="adjust-row">
+            <label for="colorContrast">التباين</label>
+            <input type="range" id="colorContrast" min="50" max="150" step="1" value="100">
+            <span class="adjust-value" id="colorContrastValue">100%</span>
+          </div>
+          <div class="adjust-row">
+            <label for="colorSaturation">التشبع</label>
+            <input type="range" id="colorSaturation" min="50" max="150" step="1" value="100">
+            <span class="adjust-value" id="colorSaturationValue">100%</span>
+          </div>
+          <button type="button" class="opt-btn" id="resetColorBtn" onclick="resetColorAdjust()">↺ إعادة ضبط الألوان</button>
+          <div class="adjust-hint">تُدمج مع الفلتر الجاهز وتظهر في المعاينة والتصدير والمصغّرات.</div>
+        </div>
       </div>
     </div>
 
@@ -353,7 +390,17 @@ body.dark-mode #themeBtn .theme-sun{display:block!important;color:#fbbf24}
       </div>
       <input type="color" id="bgCustomColor" value="#0f172a" style="width:100%;height:44px;border:1.5px solid #e2e8f0;border-radius:10px;margin-top:8px;">
       </div>
-      <div class="option-group"><label class="option-label">نوع الانتقال</label><div class="option-buttons" id="transitionOptions">
+      <div class="option-group">
+        <label class="option-label" id="sceneTransitionLabel">انتقال المشهد المحدد إلى التالي</label>
+        <div class="option-buttons" id="sceneTransitionOptions">
+          <button type="button" class="opt-btn" data-scene-transition="none">بدون</button>
+          <button type="button" class="opt-btn" data-scene-transition="fade">تلاشٍ</button>
+          <button type="button" class="opt-btn" data-scene-transition="slideRight">انزلاق</button>
+          <button type="button" class="opt-btn" data-scene-transition="zoom">تكبير</button>
+        </div>
+        <div class="adjust-hint">يُحفظ لكل مشهد على حدة ويظهر في المعاينة والتصدير. المشهد دون انتقال خاص يستخدم الافتراضي أدناه.</div>
+      </div>
+      <div class="option-group"><label class="option-label">الانتقال الافتراضي (للمشاهد دون انتقال خاص)</label><div class="option-buttons" id="transitionOptions">
         <button class="opt-btn active" data-transition="fade">تلاشي</button>
         <button class="opt-btn" data-transition="slideRight">انزلاق ←</button>
         <button class="opt-btn" data-transition="slideLeft">انزلاق →</button>
@@ -452,6 +499,26 @@ body.dark-mode #themeBtn .theme-sun{display:block!important;color:#fbbf24}
 
     <div id="panel-audio" class="panel">
       <div class="panel-title">الصوت</div>
+      <div class="option-group audio-volumes">
+        <label class="option-label">🔊 مستويات الصوت</label>
+        <div class="adjust-row">
+          <label for="volumeMusic">الموسيقى</label>
+          <input type="range" id="volumeMusic" min="0" max="150" step="5" value="100">
+          <span class="adjust-value" id="volumeMusicValue">100%</span>
+        </div>
+        <div class="adjust-row">
+          <label for="volumeVoice">التعليق الصوتي</label>
+          <input type="range" id="volumeVoice" min="0" max="100" step="5" value="100">
+          <span class="adjust-value" id="volumeVoiceValue">100%</span>
+        </div>
+        <div class="adjust-row">
+          <label for="volumeVideo">صوت الفيديو</label>
+          <input type="range" id="volumeVideo" min="0" max="100" step="5" value="100">
+          <span class="adjust-value" id="volumeVideoValue">100%</span>
+        </div>
+        <div class="adjust-hint">الموسيقى نسبة من مستواها التلقائي (أخفض تلقائيًا عند وجود تعليق) حتى لا تتغير مشاريعك القديمة. تُحفظ المستويات في المشروع والمسودة وتُطبق في المعاينة والتصدير.</div>
+      </div>
+
       <div class="audio-tabs">
         <button class="audio-tab active" onclick="switchAudioTab('record', this)">تسجيل</button>
         <button class="audio-tab" onclick="switchAudioTab('upload', this)">رفع ملف</button>
